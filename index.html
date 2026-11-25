@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Gist assessment系ファイルチェッカー</title>
+  <style>
+    :root {
+      --primary-color: #0969da;
+      --success-color: #1a7f37;
+      --danger-color: #cf222e;
+      --background-color: #f6f8fa;
+      --text-color: #24292f;
+      --border-color: #d0d7de;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--background-color);
+      color: var(--text-color);
+      font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        "Hiragino Kaku Gothic ProN",
+        "Yu Gothic",
+        Meiryo,
+        sans-serif;
+      line-height: 1.6;
+    }
+    main {
+      width: min(960px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.6rem;
+    }
+    h2 {
+      margin-top: 28px;
+      font-size: 1.2rem;
+    }
+    .notice {
+      margin-bottom: 20px;
+      padding: 16px;
+      border: 1px solid #d4a72c;
+      border-radius: 6px;
+      background: #fff8c5;
+    }
+    .specification {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      background: #ffffff;
+    }
+    .specification ul {
+      margin-bottom: 0;
+    }
+    .form-row {
+      margin: 16px 0;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+    input[type="file"],
+    input[type="password"] {
+      width: 100%;
+      padding: 9px;
+      font-size: 1rem;
+    }
+    button {
+      margin: 4px 8px 4px 0;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--primary-color);
+      color: #ffffff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:hover {
+      opacity: 0.9;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    #downloadButton {
+      background: var(--success-color);
+    }
+    #summary {
+      margin: 18px 0;
+      padding: 14px;
+      border: 1px solid #54aeff;
+      border-radius: 6px;
+      background: #ddf4ff;
+    }
+    #summary.error {
+      border-color: var(--danger-color);
+      background: #ffebe9;
+      color: #82071e;
+    }
+    #log {
+      min-height: 140px;
+      max-height: 420px;
+      overflow: auto;
+      padding: 14px;
+      border-radius: 6px;
+      background: #24292f;
+      color: #ffffff;
+      white-space: pre-wrap;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 0.9rem;
+    }
+    .small {
+      margin-top: 5px;
+      color: #666666;
+      font-size: 0.9rem;
+    }
+    code {
+      padding: 2px 4px;
+      border-radius: 4px;
+      background: #eff1f3;
+    }
+    .note {
+      color: #555555;
+      font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>GitHub Gist assessment系ファイルチェッカー</h1>
+    <div class="notice">
+      <strong>入力CSVの必須列</strong><br>
+      <code>Timestamp</code>、
+      <code>Name</code>、
+      <code>Cohort</code>、
+      <code>URL</code>
+      <br><br>
+      入力URLからGitHub IDを取得し、そのユーザーが公開している
+      すべてのGistを検索します。
+      <div class="specification">
+        <strong>ファイル名の判定仕様</strong>
+        <ul>
+          <li>公開Gistのみを検索します</li>
+          <li>ファイル名を検索します</li>
+          <li>ファイル内容は検索しません</li>
+          <li>ファイル名の先頭がassessment系のスペルであること</li>
+          <li>拡張子が <code>.js</code> であること</li>
+          <li>大文字・小文字は区別しません</li>
+        </ul>
+        <strong>対象とするスペル</strong>
+        <ul>
+          <li><code>assessment</code>：正しいスペル</li>
+          <li><code>assessement</code></li>
+          <li><code>assesment</code></li>
+          <li><code>asesment</code></li>
+          <li><code>asesement</code></li>
+          <li><code>assesement</code></li>
+          <li>その他、指定の正規表現に一致する表記揺れ</li>
+        </ul>
+        <strong>対象ファイルの例</strong>
+        <ul>
+          <li><code>assessment.js</code></li>
+          <li><code>assessement-final.js</code></li>
+          <li><code>Assesment_test.js</code></li>
+          <li><code>ASESEMENT.JS</code></li>
+          <li><code>assesement-answer.js</code></li>
+        </ul>
+        <strong>対象外ファイルの例</strong>
+        <ul>
+          <li><code>test.js</code></li>
+          <li><code>assessment.html</code></li>
+          <li><code>assessment.json</code></li>
+          <li><code>my-assessment.js</code></li>
+        </ul>
+        <p class="note">
+          ※ファイル名の先頭が対象文字列でない場合は対象外です。
+        </p>
+      </div>
+      <br>
+      <strong>出力CSVの列</strong>
+      <ul>
+        <li><code>Timestamp</code></li>
+        <li><code>Name</code></li>
+        <li><code>Cohort</code></li>
+        <li><code>GitHub ID</code></li>
+        <li><code>URL</code></li>
+      </ul>
+    </div>
+    <div class="form-row">
+      <label for="csvFile">入力CSV</label>
+      <input id="csvFile" type="file" accept=".csv,text/csv">
+    </div>
+    <div class="form-row">
+      <label for="githubToken">
+        GitHubアクセストークン（任意）
+      </label>
+      <input
+        id="githubToken"
+        type="password"
+        autocomplete="off"
+        placeholder="必要な場合のみ入力してください"
+      >
+      <div class="small">
+        トークンは保存されず、このブラウザ内でのAPI通信にのみ使用されます。
+      </div>
+    </div>
+    <div class="form-row">
+      <button id="startButton">チェック開始</button>
+      <button id="downloadButton" disabled>
+        結果CSVをダウンロード
+      </button>
+    </div>
+    <div id="summary" hidden></div>
+    <h2>処理ログ</h2>
+    <div id="log"></div>
+  </main>
+  <script>
+    "use strict";
+    const CONFIG = Object.freeze({
+      apiBaseUrl: "https://api.github.com",
+      apiVersion: "2022-11-28",
+      pageSize: 100,
+      noProblemText: "問題なし",
+      requiredInputColumns: [
+        "Timestamp",
+        "Name",
+        "Cohort",
+        "URL"
+      ],
+      outputColumns: [
+        "Timestamp",
+        "Name",
+        "Cohort",
+        "GitHub ID",
+        "URL"
+      ],
+      /*
+       * assessment系スペルの正規表現
+       *
+       * 対応例:
+       * assessment
+       * assessement
+       * assesment
+       * asesment
+       * asesement
+       * assesement
+       *
+       * 大文字・小文字は区別しません。
+       */
+      assessmentFilePattern:
+        /^as{1,2}es{1,2}e?ment[^/]*\.js$/i
+    });
+    const elements = {
+      csvFile: document.getElementById("csvFile"),
+      githubToken: document.getElementById("githubToken"),
+      startButton: document.getElementById("startButton"),
+      downloadButton: document.getElementById("downloadButton"),
+      summary: document.getElementById("summary"),
+      log: document.getElementById("log")
+    };
+    const state = {
+      outputRows: [],
+      outputCsv: ""
+    };
+    class RateLimitError extends Error {
+      constructor(message) {
+        super(message);
+        this.name = "RateLimitError";
+      }
+    }
+    class CsvFormatError extends Error {
+      constructor(message) {
+        super(message);
+        this.name = "CsvFormatError";
+      }
+    }
+    elements.startButton.addEventListener(
+      "click",
+      startCheck
+    );
+    elements.downloadButton.addEventListener(
+      "click",
+      downloadResultCsv
+    );
+    function writeLog(message) {
+      const time = new Date().toLocaleTimeString("ja-JP");
+      elements.log.textContent += `[${time}] ${message}\n`;
+      elements.log.scrollTop = elements.log.scrollHeight;
+    }
+    function clearScreen() {
+      elements.log.textContent = "";
+      elements.summary.textContent = "";
+      elements.summary.innerHTML = "";
+      elements.summary.hidden = true;
+      elements.summary.classList.remove("error");
+    }
+    function showSummary(html, isError = false) {
+      elements.summary.innerHTML = html;
+      elements.summary.hidden = false;
+      elements.summary.classList.toggle("error", isError);
+    }
+    function resetResult() {
+      state.outputRows = [];
+      state.outputCsv = "";
+    }
+    /*
+     * CSV読み込み
+     */
+    async function readCsvFile(file) {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const encoding = detectEncoding(bytes);
+      writeLog(`CSVを ${encoding} として読み込みます。`);
+      return new TextDecoder(encoding).decode(bytes);
+    }
+    function detectEncoding(bytes) {
+      if (
+        bytes.length >= 2 &&
+        bytes[0] === 0xff &&
+        bytes[1] === 0xfe
+      ) {
+        return "utf-16le";
+      }
+      if (
+        bytes.length >= 2 &&
+        bytes[0] === 0xfe &&
+        bytes[1] === 0xff
+      ) {
+        return "utf-16be";
+      }
+      if (
+        bytes.length >= 3 &&
+        bytes[0] === 0xef &&
+        bytes[1] === 0xbb &&
+        bytes[2] === 0xbf
+      ) {
+        return "utf-8";
+      }
+      const utf8Text = new TextDecoder("utf-8")
+        .decode(bytes);
+      const replacementCount =
+        (utf8Text.match(/\uFFFD/g) || []).length;
+      return replacementCount > 0
+        ? "shift_jis"
+        : "utf-8";
+    }
+    /*
+     * CSV解析
+     */
+    function parseCsv(text) {
+      const normalizedText = String(text || "")
+        .replace(/^\uFEFF/, "")
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n");
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+      for (
+        let index = 0;
+        index < normalizedText.length;
+        index++
+      ) {
+        const character = normalizedText[index];
+        if (inQuotes) {
+          if (character === '"') {
+            if (normalizedText[index + 1] === '"') {
+              cell += '"';
+              index++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            cell += character;
+          }
+          continue;
+        }
+        if (character === '"') {
+          inQuotes = true;
+        } else if (character === ",") {
+          row.push(cell);
+          cell = "";
+        } else if (character === "\n") {
+          row.push(cell);
+          if (
+            row.some(value => {
+              return String(value).trim() !== "";
+            })
+          ) {
+            rows.push(row);
+          }
+          row = [];
+          cell = "";
+        } else {
+          cell += character;
+        }
+      }
+      if (inQuotes) {
+        throw new CsvFormatError(
+          "CSVのダブルクォートが閉じられていません。"
+        );
+      }
+      if (cell !== "" || row.length > 0) {
+        row.push(cell);
+        if (
+          row.some(value => {
+            return String(value).trim() !== "";
+          })
+        ) {
+          rows.push(row);
+        }
+      }
+      return rows;
+    }
+    function normalizeHeader(value) {
+      return String(value ?? "")
+        .replace(/^\uFEFF/, "")
+        .trim();
+    }
+    function convertRowsToObjects(rows) {
+      if (rows.length === 0) {
+        throw new CsvFormatError(
+          "CSVにデータがありません。"
+        );
+      }
+      const headers = rows[0].map(normalizeHeader);
+      const missingColumns =
+        CONFIG.requiredInputColumns.filter(column => {
+          return !headers.includes(column);
+        });
+      if (missingColumns.length > 0) {
+        throw new CsvFormatError(
+          `必須列がありません: ${missingColumns.join(", ")}`
+        );
+      }
+      return rows.slice(1).map((values, index) => {
+        const result = {
+          __rowNumber: index + 2
+        };
+        headers.forEach((header, columnIndex) => {
+          result[header] = values[columnIndex] ?? "";
+        });
+        return result;
+      });
+    }
+    /*
+     * URLからGitHub IDを取得
+     */
+    function extractGithubId(value) {
+      const rawUrl = String(value ?? "").trim();
+      if (!rawUrl) {
+        throw new Error("URLが空欄です");
+      }
+      let url;
+      try {
+        url = new URL(rawUrl);
+      } catch {
+        throw new Error("URL形式エラー");
+      }
+      const isGistUrl =
+        url.protocol === "https:" &&
+        url.hostname.toLowerCase() === "gist.github.com";
+      if (!isGistUrl) {
+        throw new Error(
+          "GitHub Gist URLではありません"
+        );
+      }
+      const pathParts = url.pathname
+        .split("/")
+        .map(part => part.trim())
+        .filter(Boolean);
+      if (pathParts.length === 0) {
+        throw new Error(
+          "GitHub IDを取得できません"
+        );
+      }
+      let githubId;
+      try {
+        githubId = decodeURIComponent(pathParts[0]);
+      } catch {
+        throw new Error(
+          "GitHub IDを取得できません"
+        );
+      }
+      if (!/^[A-Za-z0-9-]+$/.test(githubId)) {
+        throw new Error(
+          "GitHub IDの形式が不正です"
+        );
+      }
+      /*
+       * GitHub IDは大小文字を区別しないキーとして扱います。
+       * 出力も小文字に統一します。
+       */
+      return githubId.toLowerCase();
+    }
+    /*
+     * assessment系JavaScriptファイルか判定
+     */
+    function isAssessmentJavaScriptFile(fileName) {
+      return CONFIG.assessmentFilePattern.test(
+        String(fileName)
+      );
+    }
+    function hasAssessmentJavaScript(gist) {
+      const fileNames = Object.keys(gist.files || {});
+      return fileNames.some(
+        isAssessmentJavaScriptFile
+      );
+    }
+    /*
+     * GitHub API
+     */
+    function createApiHeaders(token) {
+      const headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": CONFIG.apiVersion
+      };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+      return headers;
+    }
+    function getRateLimitResetText(response) {
+      const resetValue =
+        response.headers.get("X-RateLimit-Reset");
+      if (!resetValue) {
+        return "";
+      }
+      const resetDate = new Date(
+        Number(resetValue) * 1000
+      );
+      if (Number.isNaN(resetDate.getTime())) {
+        return "";
+      }
+      return `（リセット予定: ${
+        resetDate.toLocaleString("ja-JP")
+      }）`;
+    }
+    async function fetchGithubJson(url, token) {
+      let response;
+      try {
+        response = await fetch(url, {
+          method: "GET",
+          headers: createApiHeaders(token)
+        });
+      } catch {
+        throw new Error("Gist API通信エラー");
+      }
+      const remaining =
+        response.headers.get("X-RateLimit-Remaining");
+      const resetText =
+        getRateLimitResetText(response);
+      /*
+       * 429、または403かつ残り回数0の場合は、
+       * API利用制限として即時終了します。
+       */
+      const isRateLimited =
+        response.status === 429 ||
+        (
+          response.status === 403 &&
+          remaining === "0"
+        );
+      if (isRateLimited) {
+        throw new RateLimitError(
+          "GitHub APIの利用制限に達したため、" +
+          "処理を終了しました" +
+          resetText
+        );
+      }
+      if (response.status === 401) {
+        throw new Error(
+          "GitHubアクセストークンが無効です"
+        );
+      }
+      if (response.status === 403) {
+        throw new Error(
+          "GitHub APIへのアクセスが拒否されました"
+        );
+      }
+      if (response.status === 404) {
+        throw new Error(
+          "GitHubユーザーが見つかりません"
+        );
+      }
+      if (!response.ok) {
+        throw new Error(
+          `Gist APIエラー（HTTP ${response.status}）`
+        );
+      }
+      return response.json();
+    }
+    /*
+     * 指定GitHub IDの公開Gistを全ページ検索
+     */
+    async function findAssessmentJavaScript(
+      githubId,
+      token
+    ) {
+      for (let page = 1; ; page++) {
+        const apiUrl =
+          `${CONFIG.apiBaseUrl}/users/` +
+          `${encodeURIComponent(githubId)}/gists` +
+          `?page=${page}` +
+          `&per_page=${CONFIG.pageSize}`;
+        const gists = await fetchGithubJson(
+          apiUrl,
+          token
+        );
+        if (
+          gists.some(hasAssessmentJavaScript)
+        ) {
+          return true;
+        }
+        if (gists.length < CONFIG.pageSize) {
+          return false;
+        }
+      }
+    }
+    /*
+     * 1受講生分の処理
+     */
+    async function processStudent(
+      inputRow,
+      githubId,
+      token,
+      githubIdCache
+    ) {
+      let matched;
+      if (githubIdCache.has(githubId)) {
+        matched = githubIdCache.get(githubId);
+        writeLog(
+          `${githubId}: キャッシュを使用します。`
+        );
+      } else {
+        matched = await findAssessmentJavaScript(
+          githubId,
+          token
+        );
+        githubIdCache.set(githubId, matched);
+      }
+      if (matched) {
+        writeLog(
+          `${githubId}: assessment系の.jsファイルを発見しました。`
+        );
+        return `https://gist.github.com/${githubId}/`;
+      }
+      writeLog(
+        `${githubId}: 該当するファイルはありません。`
+      );
+      return CONFIG.noProblemText;
+    }
+    /*
+     * CSV出力
+     */
+    function escapeCsvCell(value) {
+      const text = String(value ?? "");
+      if (/[",\r\n]/.test(text)) {
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+      return text;
+    }
+    function createCsv(rows) {
+      return rows
+        .map(row => {
+          return row.map(escapeCsvCell).join(",");
+        })
+        .join("\r\n");
+    }
+    function createResultRow(
+      inputRow,
+      githubId,
+      result
+    ) {
+      return [
+        inputRow.Timestamp,
+        inputRow.Name,
+        inputRow.Cohort,
+        githubId,
+        result
+      ];
+    }
+    /*
+     * メイン処理
+     */
+    async function startCheck() {
+      clearScreen();
+      resetResult();
+      elements.startButton.disabled = true;
+      elements.downloadButton.disabled = true;
+      try {
+        const file = elements.csvFile.files[0];
+        if (!file) {
+          throw new Error(
+            "入力CSVを選択してください。"
+          );
+        }
+        const csvText = await readCsvFile(file);
+        const rows = parseCsv(csvText);
+        const students = convertRowsToObjects(rows);
+        const token =
+          elements.githubToken.value.trim();
+        /*
+         * 同じGitHub IDは1回だけ検索します。
+         */
+        const githubIdCache = new Map();
+        let matchedCount = 0;
+        let noProblemCount = 0;
+        let errorCount = 0;
+        writeLog(
+          `${students.length}件の処理を開始します。`
+        );
+        for (
+          let index = 0;
+          index < students.length;
+          index++
+        ) {
+          const student = students[index];
+          const displayName =
+            student.Name ||
+            `CSV ${student.__rowNumber}行目`;
+          writeLog(
+            `${index + 1}/${students.length}件目: ` +
+            `${displayName}`
+          );
+          let githubId = "";
+          let result;
+          try {
+            /*
+             * URLからGitHub IDを取得します。
+             * ここでエラーになった場合はGitHub IDを空欄にします。
+             */
+            githubId = extractGithubId(student.URL);
+            result = await processStudent(
+              student,
+              githubId,
+              token,
+              githubIdCache
+            );
+            if (result === CONFIG.noProblemText) {
+              noProblemCount++;
+            } else {
+              matchedCount++;
+            }
+          } catch (error) {
+            /*
+             * API利用制限時は即時終了します。
+             */
+            if (error instanceof RateLimitError) {
+              throw error;
+            }
+            result =
+              error.message || "不明なエラー";
+            errorCount++;
+            writeLog(`エラー: ${result}`);
+          }
+          state.outputRows.push(
+            createResultRow(
+              student,
+              githubId,
+              result
+            )
+          );
+        }
+        const allRows = [
+          CONFIG.outputColumns,
+          ...state.outputRows
+        ];
+        state.outputCsv = createCsv(allRows);
+        showSummary(`
+          <strong>処理完了</strong><br>
+          全件数: ${students.length}件<br>
+          assessment系ファイルあり: ${matchedCount}件<br>
+          問題なし: ${noProblemCount}件<br>
+          エラー: ${errorCount}件
+        `);
+        elements.downloadButton.disabled = false;
+        writeLog("処理が完了しました。");
+      } catch (error) {
+        handleFatalError(error);
+      } finally {
+        elements.startButton.disabled = false;
+      }
+    }
+    /*
+     * 致命的エラー処理
+     */
+    function handleFatalError(error) {
+      resetResult();
+      if (error instanceof RateLimitError) {
+        showSummary(
+          `<strong>処理を終了しました</strong><br>
+          ${escapeHtml(error.message)}<br>
+          途中結果は破棄され、
+          CSVはダウンロードできません。`,
+          true
+        );
+        writeLog(error.message);
+        writeLog(
+          "途中結果を破棄し、処理を終了しました。"
+        );
+        return;
+      }
+      writeLog(
+        `処理を中止しました: ${error.message}`
+      );
+      alert(error.message);
+    }
+    /*
+     * CSVダウンロード
+     */
+    function downloadResultCsv() {
+      if (!state.outputCsv) {
+        alert(
+          "ダウンロードできる結果がありません。"
+        );
+        return;
+      }
+      /*
+       * Excelで日本語を正しく表示するため、
+       * UTF-8 BOMを付けます。
+       */
+      const bom = "\uFEFF";
+      const blob = new Blob(
+        [bom + state.outputCsv],
+        {
+          type: "text/csv;charset=utf-8"
+        }
+      );
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const now = new Date();
+      const timestamp =
+        `${now.getFullYear()}` +
+        `${String(now.getMonth() + 1).padStart(2, "0")}` +
+        `${String(now.getDate()).padStart(2, "0")}_` +
+        `${String(now.getHours()).padStart(2, "0")}` +
+        `${String(now.getMinutes()).padStart(2, "0")}`;
+      anchor.href = url;
+      anchor.download =
+        `gist_assessment_result_${timestamp}.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    }
+    /*
+     * HTMLエスケープ
+     */
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
