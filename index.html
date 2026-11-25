@@ -3,15 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GitHub Gist assessment系ファイルチェッカー</title>
+  <title>GitHub Gist Assessment Checker</title>
   <style>
     :root {
-      --primary-color: #0969da;
-      --success-color: #1a7f37;
-      --danger-color: #cf222e;
-      --background-color: #f6f8fa;
-      --text-color: #24292f;
-      --border-color: #d0d7de;
+      --primary: #0969da;
+      --success: #1a7f37;
+      --danger: #cf222e;
+      --background: #f6f8fa;
+      --text: #24292f;
     }
     * {
       box-sizing: border-box;
@@ -19,8 +18,8 @@
     body {
       margin: 0;
       padding: 24px;
-      background: var(--background-color);
-      color: var(--text-color);
+      background: var(--background);
+      color: var(--text);
       font-family:
         -apple-system,
         BlinkMacSystemFont,
@@ -35,7 +34,7 @@
       width: min(960px, 100%);
       margin: 0 auto;
       padding: 24px;
-      background: #ffffff;
+      background: #fff;
       border-radius: 10px;
       box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
     }
@@ -56,13 +55,10 @@
     }
     .specification {
       margin-top: 14px;
-      padding: 12px 16px;
-      border: 1px solid var(--border-color);
+      padding: 14px 16px;
+      border: 1px solid #d0d7de;
       border-radius: 6px;
-      background: #ffffff;
-    }
-    .specification ul {
-      margin-bottom: 0;
+      background: #fff;
     }
     .form-row {
       margin: 16px 0;
@@ -83,8 +79,8 @@
       padding: 10px 18px;
       border: 0;
       border-radius: 6px;
-      background: var(--primary-color);
-      color: #ffffff;
+      background: var(--primary);
+      color: #fff;
       font-size: 1rem;
       cursor: pointer;
     }
@@ -96,7 +92,7 @@
       cursor: not-allowed;
     }
     #downloadButton {
-      background: var(--success-color);
+      background: var(--success);
     }
     #summary {
       margin: 18px 0;
@@ -106,7 +102,7 @@
       background: #ddf4ff;
     }
     #summary.error {
-      border-color: var(--danger-color);
+      border-color: var(--danger);
       background: #ffebe9;
       color: #82071e;
     }
@@ -117,14 +113,14 @@
       padding: 14px;
       border-radius: 6px;
       background: #24292f;
-      color: #ffffff;
+      color: #fff;
       white-space: pre-wrap;
       font-family: Consolas, Monaco, monospace;
       font-size: 0.9rem;
     }
-    .small {
-      margin-top: 5px;
-      color: #666666;
+    .small,
+    .note {
+      color: #666;
       font-size: 0.9rem;
     }
     code {
@@ -132,72 +128,74 @@
       border-radius: 4px;
       background: #eff1f3;
     }
-    .note {
-      color: #555555;
-      font-size: 0.92rem;
-    }
   </style>
 </head>
 <body>
   <main>
-    <h1>GitHub Gist assessment系ファイルチェッカー</h1>
+    <h1>GitHub Gist Assessment Checker</h1>
     <div class="notice">
-      <strong>入力CSVの必須列</strong><br>
-      <code>Timestamp</code>、
-      <code>Name</code>、
-      <code>Cohort</code>、
-      <code>URL</code>
-      <br><br>
-      入力URLからGitHub IDを取得し、そのユーザーが公開している
-      すべてのGistを検索します。
+      <strong>入力CSVの必須列</strong>
+      <p>
+        <code>Timestamp</code>、
+        <code>Name</code>、
+        <code>Cohort</code>、
+        <code>URL</code>
+      </p>
       <div class="specification">
-        <strong>ファイル名の判定仕様</strong>
+        <strong>検索仕様</strong>
         <ul>
-          <li>公開Gistのみを検索します</li>
-          <li>ファイル名を検索します</li>
-          <li>ファイル内容は検索しません</li>
-          <li>ファイル名の先頭がassessment系のスペルであること</li>
-          <li>拡張子が <code>.js</code> であること</li>
+          <li>入力URLの最初のパス要素をGitHub IDとして取得します</li>
+          <li>取得したGitHubユーザーの公開Gistのみを検索します</li>
+          <li>Gistのファイル名を検索します</li>
+          <li>ファイルの内容は検索しません</li>
+          <li>拡張子が <code>.js</code> のファイルを対象にします</li>
           <li>大文字・小文字は区別しません</li>
+          <li>ファイル名の先頭だけでなく途中に含まれる場合も対象です</li>
         </ul>
-        <strong>対象とするスペル</strong>
+        <strong>対象にするスペル</strong>
         <ul>
-          <li><code>assessment</code>：正しいスペル</li>
+          <li><code>assessment</code></li>
           <li><code>assessement</code></li>
           <li><code>assesment</code></li>
           <li><code>asesment</code></li>
           <li><code>asesement</code></li>
           <li><code>assesement</code></li>
-          <li>その他、指定の正規表現に一致する表記揺れ</li>
+          <li>正規表現に一致するその他の表記揺れ</li>
         </ul>
         <strong>対象ファイルの例</strong>
         <ul>
           <li><code>assessment.js</code></li>
-          <li><code>assessement-final.js</code></li>
-          <li><code>Assesment_test.js</code></li>
-          <li><code>ASESEMENT.JS</code></li>
-          <li><code>assesement-answer.js</code></li>
+          <li><code>Assessment.js</code></li>
+          <li><code>my-assessment.js</code></li>
+          <li><code>my-assessement.js</code></li>
+          <li><code>final_asesment.js</code></li>
+          <li><code>student-asesement-answer.js</code></li>
         </ul>
         <strong>対象外ファイルの例</strong>
         <ul>
           <li><code>test.js</code></li>
           <li><code>assessment.html</code></li>
           <li><code>assessment.json</code></li>
-          <li><code>my-assessment.js</code></li>
+          <li><code>myassessment.txt</code></li>
         </ul>
         <p class="note">
-          ※ファイル名の先頭が対象文字列でない場合は対象外です。
+          ※ファイル名に英字が連結した形式
+          <code>myassessment.js</code> は対象外です。
+        </p>
+        <br>
+        <strong>出力CSVの列</strong>
+        <ol>
+          <li><code>Timestamp</code></li>
+          <li><code>Name</code></li>
+          <li><code>Cohort</code></li>
+          <li><code>GitHub ID</code></li>
+          <li><code>URL</code></li>
+        </ol>
+        <p class="note">
+          該当するGistがない場合はURL欄に
+          <code>問題なし</code> を出力します。
         </p>
       </div>
-      <br>
-      <strong>出力CSVの列</strong>
-      <ul>
-        <li><code>Timestamp</code></li>
-        <li><code>Name</code></li>
-        <li><code>Cohort</code></li>
-        <li><code>GitHub ID</code></li>
-        <li><code>URL</code></li>
-      </ul>
     </div>
     <div class="form-row">
       <label for="csvFile">入力CSV</label>
@@ -214,7 +212,7 @@
         placeholder="必要な場合のみ入力してください"
       >
       <div class="small">
-        トークンは保存されず、このブラウザ内でのAPI通信にのみ使用されます。
+        トークンは保存されず、このブラウザ内のAPI通信にのみ使用されます。
       </div>
     </div>
     <div class="form-row">
@@ -248,20 +246,41 @@
         "URL"
       ],
       /*
-       * assessment系スペルの正規表現
+       * assessment系のスペル揺れを判定します。
        *
-       * 対応例:
-       * assessment
-       * assessement
-       * assesment
-       * asesment
-       * asesement
-       * assesement
+       * (^|[^a-z])
+       *   先頭、または英字以外の区切り文字
        *
-       * 大文字・小文字は区別しません。
+       * as{1,2}
+       *   sが1〜2個
+       *
+       * es{1,2}
+       *   eの後にsが1〜2個
+       *
+       * e?
+       *   eが0〜1個
+       *
+       * ment
+       *   ment
+       *
+       * [^/]*\.js$
+       *   その後のファイル名と.js
+       *
+       * i
+       *   大文字・小文字を区別しない
+       *
+       * 例:
+       * assessment.js
+       * assessement.js
+       * assesment.js
+       * asesment.js
+       * asesement.js
+       * assesement.js
+       * my-assessement.js
+       * final_asesment.js
        */
       assessmentFilePattern:
-        /^as{1,2}es{1,2}e?ment[^/]*\.js$/i
+        /(^|[^a-z])as{1,2}es{1,2}e?ment[^/]*\.js$/i
     });
     const elements = {
       csvFile: document.getElementById("csvFile"),
@@ -457,7 +476,7 @@
       });
     }
     /*
-     * URLからGitHub IDを取得
+     * URLの最初のパス要素をGitHub IDとして取得
      */
     function extractGithubId(value) {
       const rawUrl = String(value ?? "").trim();
@@ -470,10 +489,10 @@
       } catch {
         throw new Error("URL形式エラー");
       }
-      const isGistUrl =
-        url.protocol === "https:" &&
-        url.hostname.toLowerCase() === "gist.github.com";
-      if (!isGistUrl) {
+      if (
+        url.protocol !== "https:" ||
+        url.hostname.toLowerCase() !== "gist.github.com"
+      ) {
         throw new Error(
           "GitHub Gist URLではありません"
         );
@@ -501,13 +520,12 @@
         );
       }
       /*
-       * GitHub IDは大小文字を区別しないキーとして扱います。
-       * 出力も小文字に統一します。
+       * キャッシュ上は大文字・小文字を区別しません。
        */
       return githubId.toLowerCase();
     }
     /*
-     * assessment系JavaScriptファイルか判定
+     * assessment系のJavaScriptファイルか判定
      */
     function isAssessmentJavaScriptFile(fileName) {
       return CONFIG.assessmentFilePattern.test(
@@ -564,8 +582,7 @@
       const resetText =
         getRateLimitResetText(response);
       /*
-       * 429、または403かつ残り回数0の場合は、
-       * API利用制限として即時終了します。
+       * API利用制限に達した場合は即時終了
        */
       const isRateLimited =
         response.status === 429 ||
@@ -603,7 +620,7 @@
       return response.json();
     }
     /*
-     * 指定GitHub IDの公開Gistを全ページ検索
+     * 指定GitHub IDの公開Gistをページング検索
      */
     async function findAssessmentJavaScript(
       githubId,
@@ -633,7 +650,6 @@
      * 1受講生分の処理
      */
     async function processStudent(
-      inputRow,
       githubId,
       token,
       githubIdCache
@@ -653,7 +669,7 @@
       }
       if (matched) {
         writeLog(
-          `${githubId}: assessment系の.jsファイルを発見しました。`
+          `${githubId}: 対象ファイルを発見しました。`
         );
         return `https://gist.github.com/${githubId}/`;
       }
@@ -713,7 +729,7 @@
         const token =
           elements.githubToken.value.trim();
         /*
-         * 同じGitHub IDは1回だけ検索します。
+         * 同一GitHub IDは1回だけAPI検索
          */
         const githubIdCache = new Map();
         let matchedCount = 0;
@@ -738,13 +754,8 @@
           let githubId = "";
           let result;
           try {
-            /*
-             * URLからGitHub IDを取得します。
-             * ここでエラーになった場合はGitHub IDを空欄にします。
-             */
             githubId = extractGithubId(student.URL);
             result = await processStudent(
-              student,
               githubId,
               token,
               githubIdCache
@@ -756,7 +767,7 @@
             }
           } catch (error) {
             /*
-             * API利用制限時は即時終了します。
+             * API利用制限時は、その場で全体処理を終了
              */
             if (error instanceof RateLimitError) {
               throw error;
@@ -782,7 +793,7 @@
         showSummary(`
           <strong>処理完了</strong><br>
           全件数: ${students.length}件<br>
-          assessment系ファイルあり: ${matchedCount}件<br>
+          対象ファイルあり: ${matchedCount}件<br>
           問題なし: ${noProblemCount}件<br>
           エラー: ${errorCount}件
         `);
@@ -819,7 +830,7 @@
       alert(error.message);
     }
     /*
-     * CSVダウンロード
+     * 結果CSVダウンロード
      */
     function downloadResultCsv() {
       if (!state.outputCsv) {
@@ -828,13 +839,8 @@
         );
         return;
       }
-      /*
-       * Excelで日本語を正しく表示するため、
-       * UTF-8 BOMを付けます。
-       */
-      const bom = "\uFEFF";
       const blob = new Blob(
-        [bom + state.outputCsv],
+        ["\uFEFF" + state.outputCsv],
         {
           type: "text/csv;charset=utf-8"
         }
@@ -856,9 +862,6 @@
       anchor.remove();
       URL.revokeObjectURL(url);
     }
-    /*
-     * HTMLエスケープ
-     */
     function escapeHtml(value) {
       return String(value)
         .replace(/&/g, "&amp;")
